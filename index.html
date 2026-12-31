@@ -114,6 +114,7 @@ canvas.lop{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:non
 .loi{color:#ffe28f;font-size:.875rem;margin-top:6px}
 .chon{display:grid;gap:7px}
 .chon.ba{grid-template-columns:repeat(3,1fr)}
+.chon.hai{grid-template-columns:repeat(2,1fr)}
 .chon label{position:relative;display:block}
 .chon input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .chon span{display:grid;place-items:center;text-align:center;min-height:44px;padding:4px 6px;border-radius:6px;
@@ -273,6 +274,10 @@ dialog[open]{animation:mohop .35s cubic-bezier(.2,.9,.3,1)}
 .dong{position:absolute;right:12px;top:14px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;font-size:1.6rem;line-height:1;color:var(--vang)}
 .dong:hover{background:rgba(255,255,255,.1)}
 
+.rong{grid-column:1/-1}
+.o-loi{display:block;height:auto;min-height:112px;padding:10px 2px;font:inherit;font-size:1.05rem;line-height:1.5;resize:vertical}
+.cam-on{margin-top:18px;font-size:1.1rem}
+
 /* gieo quẻ */
 .ong{display:block;width:176px;height:236px;margin:12px auto 0;border:0;background:none;padding:0;border-radius:12px}
 .ong svg{width:100%;height:100%;overflow:visible;display:block}
@@ -352,7 +357,7 @@ dialog[open]{animation:mohop .35s cubic-bezier(.2,.9,.3,1)}
           </fieldset>
           <fieldset class="o">
             <legend>Bạn là gì của <span data-tacgia-ngan></span>?</legend>
-            <div class="chon ba" id="chonNhom"></div>
+            <div class="chon ba hai" id="chonNhom"></div>
           </fieldset>
         </div>
         <!-- Link gửi riêng, đã có tên -->
@@ -420,6 +425,7 @@ dialog[open]{animation:mohop .35s cubic-bezier(.2,.9,.3,1)}
       <button type="button" class="nut vien" id="nutQue">Gieo quẻ đầu xuân 2027</button>
       <button type="button" class="nut vien" id="nutDen">Thả đèn trời ước nguyện</button>
       <button type="button" class="nut vien" id="nutTiec">Xem đại tiệc pháo hoa</button>
+      <button type="button" class="nut vien rong" id="nutGui">Gửi lời chúc lại cho <span data-tacgia-ngan></span></button>
     </div>
     <p class="con-lai"><span id="conLai"></span> <button type="button" class="nut-chu" id="nutDoiTen" hidden>Mở cho người khác</button><button type="button" class="nut-chu" id="nutBaiHat" hidden>Nghe bài hát Tết</button></p>
   </div>
@@ -471,6 +477,25 @@ dialog[open]{animation:mohop .35s cubic-bezier(.2,.9,.3,1)}
       <button type="button" class="nut chinh" id="nutGieoLai">Gieo quẻ khác</button>
     </div>
   </div>
+</dialog>
+
+<!-- ============ GỬI LỜI CHÚC LẠI ============ -->
+<dialog id="hopGui" aria-labelledby="tdGui">
+  <form class="hop" id="formGui" autocomplete="off" novalidate>
+    <h2 id="tdGui">Gửi lời chúc cho <span data-tacgia-ngan></span></h2>
+    <button type="button" class="dong" data-dong aria-label="Đóng">×</button>
+    <div id="guiNhap">
+      <div class="o"><label for="gTen">Tên của bạn</label><input id="gTen" class="o-ten" maxlength="40"></div>
+      <div class="o"><label for="gLoi">Lời chúc của bạn</label><textarea id="gLoi" class="o-ten o-loi" maxlength="500" rows="4" placeholder="Chúc bạn năm mới…"></textarea>
+        <p id="gBao" class="loi" role="alert" hidden></p></div>
+      <p class="goi-y"><span data-tacgia-ngan></span> sẽ nhận được tên, nhóm và lời chúc này.</p>
+      <button type="submit" class="nut chinh" id="gNut">Gửi lời chúc</button>
+    </div>
+    <div id="guiXong" role="status" hidden>
+      <p class="cam-on">Đã gửi! Cảm ơn bạn, chúc bạn một năm mới thật vui.</p>
+      <button type="button" class="nut chinh" data-dong>Về lại tấm thiệp</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- ============ THẢ ĐÈN TRỜI ============ -->
@@ -539,6 +564,10 @@ const YOUTUBE_LINK = "";
 const MUSIC_URL = "";     // file mp3 đặt cạnh index.html, ví dụ "nhac.mp3"
 const MUSIC_EMBED = true; // bài hát đã nhúng sẵn ở cuối file này, dùng khi hai dòng trên để trống
 const MUSIC_START = 0; // bắt đầu từ giây thứ mấy, ví dụ 45
+
+// Nút "Gửi lời chúc lại": đổ về Google Form của bạn. Để FORM_LINK = "" nếu muốn ẩn nút.
+const FORM_LINK = "https://docs.google.com/forms/d/e/1FAIpQLSdU5ySvMM2633D2BePerDt_G9BdeFgBuAtE4WierNDJcJep3Q/";
+const FORM_O = { ten: "entry.1873624291", nhom: "entry.2050665526", loi: "entry.1859427150" };
 
 // Hai câu đối treo hai bên trên màn hình rộng (mỗi câu 7 chữ).
 const CAU_DOI = ["Xuân đến muôn nhà đều hạnh phúc", "Tết về vạn nẻo thảy bình an"];
@@ -1510,7 +1539,9 @@ function taoChon(hop, ten, ds, chon) {
 }
 const giaTri = (form, ten) => form.querySelector(`input[name=${ten}]:checked`).value;
 taoChon($("chonGioi"), "gioi", GIOI_TINH, nguoi.gioi || "nam");
-taoChon($("chonNhom"), "nhom", NHOM, nguoi.nhom || "banbe");
+const AN_KHOI_FORM = ["nguoiyeu", "dongnghiep"]; // khách tự nhập không thấy các nhóm này; link riêng vẫn dùng được
+const nhomHien = Object.fromEntries(Object.entries(NHOM).filter(([k]) => !AN_KHOI_FORM.includes(k)));
+taoChon($("chonNhom"), "nhom", nhomHien, nhomHien[nguoi.nhom] ? nguoi.nhom : "banbe");
 
 if (linkRieng) {
   nguoi.nhom = nguoi.nhom || "banbe"; nguoi.gioi = nguoi.gioi || "khac";
@@ -1618,6 +1649,23 @@ $("formDen").addEventListener("submit", e => {
     { transform: `translate(${W * .13}px,${-H * .46}px) scale(.16)`, opacity: 0 }], { duration: GIAM_DONG ? 4000 : 13000, fill: "both" });
   bay.onfinish = () => { den.hidden = true; if (id === luotDien) veThiep(); };
   $("nutVe").addEventListener("click", () => bay.finish(), { once: true });
+});
+
+/* ---------- Gửi lời chúc lại (Google Form) ---------- */
+$("nutGui").hidden = !FORM_LINK;
+$("nutGui").addEventListener("click", () => { $("guiNhap").hidden = false; $("guiXong").hidden = $("gBao").hidden = true; $("gTen").value = nguoi.ten; $("hopGui").showModal(); $("gLoi").focus(); });
+$("formGui").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nut = $("gNut"), bao = $("gBao"), loi = $("gLoi").value.trim();
+  if (nut.disabled) return;
+  if (!loi) { bao.textContent = "Bạn viết vài chữ rồi hãy gửi nhé."; bao.hidden = false; $("gLoi").focus(); return; }
+  bao.hidden = true; nut.disabled = true; nut.textContent = "Đang gửi…";
+  try {
+    await fetch(FORM_LINK + "formResponse", { method: "POST", mode: "no-cors", body: new URLSearchParams({ [FORM_O.ten]: sachTen($("gTen").value) || nguoi.ten, [FORM_O.nhom]: NHOM[nguoi.nhom], [FORM_O.loi]: loi }) });
+    $("gLoi").value = ""; $("guiNhap").hidden = true; $("guiXong").hidden = false; $("guiXong").querySelector("button").focus(); Am.chuong();
+    if (!GIAM_DONG) { const { W, H } = Troi.kt; [.2, .8].forEach((v, i) => setTimeout(() => Troi.ban(v * W, H * .2, { d: .6, kieu: "hoa" }), i * 250)); }
+  } catch { bao.textContent = "Chưa gửi được. Bạn kiểm tra mạng rồi bấm gửi lại, lời chúc vẫn còn ở trên."; bao.hidden = false; }
+  nut.disabled = false; nut.textContent = "Gửi lời chúc";
 });
 
 function giuCho(x) { // chừa sẵn chiều cao câu dài nhất để nút không nhảy khi đổi lời chúc
